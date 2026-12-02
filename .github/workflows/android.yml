@@ -11,13 +11,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unpack project
-        run: unzip -o FF_Sensitivity_Pro_Android_Project_v2.zip -d source
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Unpack project
+        run: unzip -o FF_Sensitivity_Pro_Android_Project_v2.zip -d source
+
+      - name: Fix Java target
+        working-directory: source/FF_Sensitivity_Pro
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for name in ("app/build.gradle.kts", "app/build.gradle"):
+              p = Path(name)
+              if p.exists():
+                  s = p.read_text()
+                  s = s.replace("VERSION_1_8", "VERSION_17")
+                  s = s.replace('"1.8"', '"17"')
+                  s = s.replace("'1.8'", "'17'")
+                  p.write_text(s)
+                  print("Updated", name)
+          PY
 
       - uses: gradle/actions/setup-gradle@v4
         with:
@@ -30,5 +46,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: FF-Sensitivity-Pro-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: source/FF_Sensitivity_Pro/app/build/outputs/apk/debug/app-debug.apk
           
